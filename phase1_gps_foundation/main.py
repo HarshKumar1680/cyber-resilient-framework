@@ -143,7 +143,7 @@ def run_simulation() -> None:
 
     try:
         print("=" * 65)
-        print("  Cyber-Resilient Framework — Phase 2 (Live Demo)")
+        print("  Cyber-Resilient Framework — Phase 1: GPS Foundation (Live Demo)")
         print("  CARLA 0.9.16 | Python 3.12")
         print("=" * 65)
 

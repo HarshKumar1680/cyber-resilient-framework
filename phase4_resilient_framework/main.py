@@ -106,6 +106,7 @@ def run_simulation():
     signal.signal(signal.SIGINT, _handle_sigint)
 
     carla_client = CarlaClient()
+    world_ready = False
     vehicle_manager = None
     gps_sensor = None
     lidar_sensor = None
@@ -182,6 +183,7 @@ def run_simulation():
         print("=" * 65)
 
         world = carla_client.connect()
+        world_ready = True
         vehicle_manager = VehicleManager(world, carla_client.client)
         vehicle = vehicle_manager.spawn()
         
@@ -299,8 +301,8 @@ def run_simulation():
                             actor = vehicle.actor if hasattr(vehicle, 'actor') else vehicle
                             actor.set_light_state(carla.VehicleLightState(carla.VehicleLightState.NONE))
                             
-                            # Automatically merge back into the fast (left) lane after recovery
-                            tm.force_lane_change(actor, False)
+                            # Automatically merge back into the driving (right) lane after recovery
+                            tm.force_lane_change(actor, True)
                             
                         if config.ENABLE_AUTOPILOT:
                             vehicle.set_autopilot(True, config.TM_PORT)
@@ -428,6 +430,8 @@ def run_simulation():
         if radar_sensor: radar_sensor.destroy()
         if obstacle_sensor: obstacle_sensor.destroy()
         if vehicle_manager: vehicle_manager.destroy()
+        if world_ready:
+            carla_client.restore_settings()
         print("[Main] Done.")
 
 if __name__ == "__main__":
