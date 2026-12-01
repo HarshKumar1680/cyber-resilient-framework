@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VSOC Dashboard | Cyber-Resilient Framework</title>
+    <!-- Google Fonts for a modern, sleek look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <span class="icon">🛡️</span>
+                <h1>VSOC <span class="highlight">COMMAND CENTER</span></h1>
+            </div>
+            <div class="sim-time">
+                <span class="label">SIM TIME:</span>
+                <span id="sim-time-val" class="value">0.00s</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-grid">
+            
+            <!-- LEFT PANEL: RED TEAM CONTROLS -->
+            <div class="panel controls-panel">
+                <h2>RED TEAM: ATTACK CONTROL</h2>
+                
+                <!-- GPS Control -->
+                <div class="control-card">
+                    <div class="control-header">
+                        <h3>GPS SENSOR</h3>
+                        <label class="switch">
+                            <input type="checkbox" id="toggle-gps" onchange="sendCommand('gps', 'toggle', this.checked)">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div class="control-body">
+                        <div class="control-row">
+                            <label>Attack Mode:</label>
+                            <select id="mode-gps" onchange="sendCommand('gps', 'mode', this.value)">
+                                <option value="offset">Offset (Spoof Location)</option>
+                                <option value="drift">Drift (Gradual Wander)</option>
+                                <option value="noise">Denial of Service (Jamming)</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <label>Master Intensity:</label>
+                            <input type="range" id="intensity-gps" min="1" max="100" value="50" onchange="sendCommand('gps', 'intensity', this.value)">
+                        </div>
+                        
+                        <!-- Advanced GPS Controls -->
+                        <details class="adv-controls">
+                            <summary>Advanced GPS Parameters</summary>
+                            <div class="adv-row">
+                                <label>Lat Offset</label>
+                                <input type="number" step="0.00001" value="0.0001" onchange="sendCommand('gps', 'lat_offset', this.value)">
+                            </div>
+                            <div class="adv-row">
+                                <label>Lon Offset</label>
+                                <input type="number" step="0.00001" value="0.0001" onchange="sendCommand('gps', 'lon_offset', this.value)">
+                            </div>
+                            <div class="adv-row">
+                                <label>Drift/Tick</label>
+                                <input type="number" step="0.00001" value="0.00001" onchange="sendCommand('gps', 'drift', this.value)">
+                            </div>
+                            <div class="adv-row">
+                                <label>Noise (StdDev)</label>
+                                <input type="number" step="0.00001" value="0.00005" onchange="sendCommand('gps', 'noise', this.value)">
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- LiDAR Control -->
+                <div class="control-card">
+                    <div class="control-header">
+                        <h3>LiDAR ARRAY</h3>
+                        <label class="switch">
+                            <input type="checkbox" id="toggle-lidar" onchange="sendCommand('lidar', 'toggle', this.checked)">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div class="control-body">
+                        <div class="control-row">
+                            <label>Attack Mode:</label>
+                            <select id="mode-lidar" onchange="sendCommand('lidar', 'mode', this.value)">
+                                <option value="ghost">Ghost (Phantom Obstacle)</option>
+                                <option value="shift">Shift (Displace Points)</option>
+                                <option value="blind">Blind (Remove Points)</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <label>Master Intensity:</label>
+                            <input type="range" id="intensity-lidar" min="1" max="100" value="50" onchange="sendCommand('lidar', 'intensity', this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Control -->
+                <div class="control-card">
+                    <div class="control-header">
+                        <h3>RGB CAMERA</h3>
+                        <label class="switch">
+                            <input type="checkbox" id="toggle-camera" onchange="sendCommand('camera', 'toggle', this.checked)">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    <div class="control-body">
+                        <div class="control-row">
+                            <label>Attack Mode:</label>
+                            <select id="mode-camera" onchange="sendCommand('camera', 'mode', this.value)">
+                                <option value="blinding">Laser Blinding</option>
+                                <option value="noise">Adversarial Noise</option>
+                                <option value="freeze">Frame Freeze (Latency)</option>
+                            </select>
+                        </div>
+                        <div class="control-row">
+                            <label>Master Intensity:</label>
+                            <input type="range" id="intensity-camera" min="1" max="100" value="50" onchange="sendCommand('camera', 'intensity', this.value)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: BLUE TEAM RESILIENCE -->
+            <div class="panel engine-panel">
+                <h2>BLUE TEAM: RESILIENCE ENGINE</h2>
+                
+                <div class="sensor-status-bar">
+                    <div class="sensor-badge" id="badge-gps">GPS: SECURE</div>
+                    <div class="sensor-badge" id="badge-lidar">LIDAR: SECURE</div>
+                    <div class="sensor-badge" id="badge-camera">CAMERA: SECURE</div>
+                    <div class="sensor-badge" id="badge-imu" style="border-color: #00ff00; color: #00ff00;">IMU: SECURE</div>
+                </div>
+
+                <!-- Massive Video Feed Row -->
+                <div class="video-container">
+                    <img id="live-video" src="http://127.0.0.1:5001/video_feed" alt="Awaiting Video Feed..." onerror="this.onerror=null; this.alt='Video Stream Offline (Ensure main.py is running)'; this.style.border='1px solid red';">
+                    <div class="video-overlay">LIVE DASHCAM</div>
+                </div>
+                <!-- Core & Telemetry Row -->
+                <div class="telemetry-row">
+                    
+                    <div class="engine-core" id="engine-core">
+                        <div class="core-status" id="core-status">SAFE</div>
+                        <div class="core-message" id="core-message">ALL SYSTEMS NOMINAL</div>
+                        
+                        <div class="autopilot-status" id="autopilot-status">
+                            AUTOPILOT <span class="engaged">ENGAGED</span>
+                        </div>
+                    </div>
+
+                    <!-- Detailed GPS Telemetry -->
+                    <div class="gps-telemetry-panel">
+                        <h3>GPS TELEMETRY</h3>
+                        <div class="telemetry-data">
+                            <div class="data-row">
+                                <span class="label">Ground Truth:</span>
+                                <span class="value" id="gps-truth">Awaiting...</span>
+                            </div>
+                            <div class="data-row">
+                                <span class="label">Sensor Reading:</span>
+                                <span class="value" id="gps-reading">Awaiting...</span>
+                            </div>
+                            <div class="data-row alert-row">
+                                <span class="label">Deviation Error:</span>
+                                <span class="value error-val" id="gps-error">0.00m</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Low-Level Safety Telemetry -->
+                    <div class="gps-telemetry-panel radar-panel">
+                        <h3 style="color: #00ff00; font-size: 1.1em;">SAFETY SUBSYSTEM</h3>
+                        <div class="telemetry-data">
+                            <div class="data-row" style="margin-bottom: 15px;">
+                                <span class="label" style="font-size: 1em;">Radar Distance:</span>
+                                <span class="value" id="radar-distance" style="color: #00ff00; font-size: 1.4em; font-weight: bold;">CLEAR</span>
+                            </div>
+                            <div class="data-row" style="margin-bottom: 15px;">
+                                <span class="label" style="font-size: 1em;">Rel. Velocity:</span>
+                                <span class="value" id="radar-velocity" style="font-size: 1.4em; font-weight: bold;">N/A</span>
+                            </div>
+                            <div class="data-row alert-row" style="margin-top: 15px; border-top: 1px solid #333; padding-top: 15px;">
+                                <span class="label" style="font-size: 1em;">Ultrasonic:</span>
+                                <div id="ultrasonic-badge" style="background: #00ff00; color: #000; padding: 5px 10px; border-radius: 4px; font-weight: bold; font-size: 1.2em; text-align: center; margin-top: 5px;">CLEAR</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Logs -->
+                <div class="info-box">
+                    <h3>System Logs</h3>
+                    <div id="log-container">
+                        <p class="log-entry">Waiting for simulation telemetry...</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

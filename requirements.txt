@@ -1,0 +1,5 @@
+carla==0.9.16
+rich==15.0.0
+pytest
+opencv-python>=4.8.0
+Flask>=3.0.0
