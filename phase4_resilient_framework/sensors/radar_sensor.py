@@ -12,6 +12,8 @@ from typing import Callable, Optional
 
 import carla
 
+import config
+
 @dataclass
 class RadarReading:
     timestamp_s: float
@@ -42,7 +44,7 @@ class RadarSensor:
         radar_bp.set_attribute("sensor_tick", "0.1") # 10 Hz
 
         # Attach to front bumper
-        sensor_transform = carla.Transform(carla.Location(x=2.5, y=0, z=0.5))
+        sensor_transform = carla.Transform(carla.Location(x=config.RADAR_TRANSFORM_X, y=0, z=config.RADAR_TRANSFORM_Z))
 
         self._sensor = self._world.spawn_actor(
             radar_bp,
@@ -70,10 +72,11 @@ class RadarSensor:
         min_dist = None
         rel_vel = None
         
-        # Filter for objects straight ahead (azimuth near 0)
+        # Keep objects straight ahead (azimuth near 0) and drop echoes from the road surface
         valid_detections = [
             d for d in measurement 
             if abs(d.azimuth) < 0.1 and d.depth > 1.0 # Ignore own hood
+            and config.RADAR_TRANSFORM_Z + d.depth * math.sin(d.altitude) > 0.25
         ]
         
         if valid_detections:

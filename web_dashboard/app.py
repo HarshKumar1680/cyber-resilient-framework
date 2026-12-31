@@ -1,8 +1,32 @@
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request
 import json
 import os
 
 app = Flask(__name__)
+
+# The only commands the simulation understands
+SPOOF_MODES = {
+    "gps": {"offset", "drift", "noise"},
+    "lidar": {"shift", "ghost", "blind"},
+    "camera": {"blinding", "noise", "freeze"},
+}
+GPS_NUMBERS = {"lat_offset", "lon_offset", "drift", "noise"}
+
+def is_valid_command(command):
+    if not isinstance(command, dict) or command.get("sensor") not in SPOOF_MODES:
+        return False
+    sensor, action, value = command["sensor"], command.get("action"), command.get("value")
+    if action == "toggle":
+        return isinstance(value, bool)
+    if action == "mode":
+        return isinstance(value, str) and value in SPOOF_MODES[sensor]
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return False
+    if action == "intensity":
+        return 1 <= number <= 100
+    return sensor == "gps" and action in GPS_NUMBERS and abs(number) <= 1
 
 # Route to serve the main dashboard page
 @app.route("/")
@@ -31,9 +55,11 @@ def get_state():
 # API endpoint to send commands to the simulation
 @app.route("/api/command", methods=["POST"])
 def post_command():
-    from flask import request
-    data = request.json
-    
+    command = request.get_json(silent=True)
+    if not is_valid_command(command):
+        return jsonify({"status": "error", "message": "Unknown command"}), 400
+    data = {key: command[key] for key in ("sensor", "action", "value")}
+
     cmd_file = os.path.join(os.path.dirname(__file__), "commands.json")
     
     # Read existing commands or create new list
@@ -55,4 +81,5 @@ def post_command():
 if __name__ == "__main__":
     print("Starting VSOC Dashboard on http://127.0.0.1:5000")
     # Run the server
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # Local only: this page controls the simulation and has no login
+    app.run(host="127.0.0.1", port=5000)

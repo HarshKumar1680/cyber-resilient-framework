@@ -27,8 +27,8 @@ Historically, automotive security focused on network-level intrusions (e.g., CAN
 The framework is built on the **CARLA Simulator (0.9.16)** and utilizes a robust, multi-layered architecture:
 - **Simulation Layer:** CARLA provides the 3D physics environment, NPC traffic, and raw sensor data generation (GPS, LiDAR, Camera, IMU, Radar).
 - **Attack Injection Layer:** Python-based scripts simulate specific spoofing vectors (GPS drift, LiDAR ghost injection, Camera blinding).
-- **Cyber-Resilience Engine:** The core decision-making unit. It uses the Inertial Measurement Unit (IMU) as an "Anchor of Trust" to validate external sensors mathematically. 
-- **Low-Level Safety Subsystem:** A localized fail-safe utilizing Front Bumper Radar and Ultrasonic sensors for immediate collision avoidance, bypassing compromised high-level AI perception networks.
+- **Cyber-Resilience Engine:** The core decision-making unit. It uses the heading from the Inertial Measurement Unit (IMU, the "Anchor of Trust") and the car's speed to validate GPS, and cross-checks LiDAR against radar.
+- **Low-Level Safety Sensors:** Front bumper radar cross-checks LiDAR obstacles. Radar and ultrasonic distances are shown on the dashboard.
 - **VSOC Command Center:** A Flask-based web dashboard (using Vanilla CSS/JS) serving as the control interface. It features "Red Team" attack controls and "Blue Team" live telemetry monitoring.
 
 ### 5. What are the challenges we face

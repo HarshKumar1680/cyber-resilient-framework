@@ -19,8 +19,12 @@ This repository contains a comprehensive, multi-phase framework designed to simu
 
 4. **[Phase 4: Resilient Framework](./phase4_resilient_framework/) (FINAL)**
    - **Multi-Sensor Fusion**: Combines GPS, LiDAR, and Camera feeds in real time.
-   - **Anchor of Trust**: Uses the internal **IMU** (`sensor.other.imu`) to cross-validate external sensors.
-   - **Low-Level Safety Subsystem**: Integrates Front Bumper Radar and Ultrasonic Proximity (`sensor.other.obstacle`) for physical fail-safes.
+   - **Detection from sensor data only**: `resilience_engine.py` never reads the attack flags. It compares:
+     - **GPS** movement with dead reckoning from the car's speed and the **IMU** compass (the anchor of trust).
+     - **LiDAR** obstacles with radar, point angles with the sensor's beam limits, and the point count with recent scans.
+     - **Camera** frames with limits for white areas and pixel noise, and with the previous frame while the car moves.
+   - **Known limits**: it does not detect a GPS drift slower than about 1.5 m per second, a LiDAR ghost beside the car's path, or an attack that also fools the radar.
+   - **Low-Level Safety Sensors**: Front bumper radar cross-checks LiDAR obstacles. Radar and ultrasonic (`sensor.other.obstacle`) distances are shown on the dashboard. They do not brake the car directly.
    - **Fail-Operational MRM**: Implements a Minimum Risk Maneuver (MRM). When a multi-sensor attack is detected, the AV activates hazard lights, merges into the **left-most lane**, decelerates smoothly, and comes to a safe stop.
 
 ## VSOC Command Center (Web Dashboard)
@@ -102,7 +106,14 @@ python spawn_obstacle.py
 ```
 This spawns a stationary test vehicle 4 meters ahead of the moving ego vehicle so you can verify Radar distance tracking and Ultrasonic proximity warnings.
 
-### 4. Running Individual Phases (Phases 1–3)
+### 4. Run the Tests
+The tests use a synthetic drive, so they do not need a CARLA server:
+```bash
+python -m pytest tests
+```
+To measure the detection on a real CARLA drive, start CARLA and run `python validate_in_carla.py` in `phase4_resilient_framework`.
+
+### 5. Running Individual Phases (Phases 1–3)
 With CARLA 0.9.16 running and `venv` activated:
 
 - **Phase 1 (GPS):** `cd phase1_gps_foundation && python main.py` (hotkeys: `s` toggle, `m` mode, `+`/`-` intensity)

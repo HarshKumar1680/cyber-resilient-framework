@@ -63,9 +63,7 @@ def video_feed():
 # UI GENERATOR (Terminal Backup)
 # ---------------------------------------------------------------------------
 def generate_dashboard(tick_count: int, sim_time: float, 
-                       gps_active: bool, gps_mode: str,
-                       lidar_active: bool, lidar_mode: str,
-                       cam_active: bool, cam_mode: str,
+                       gps_problem: str | None, lidar_problem: str | None, cam_problem: str | None,
                        engine_msg: str, anomaly_status: str) -> Table:
     
     table = Table(
@@ -73,21 +71,14 @@ def generate_dashboard(tick_count: int, sim_time: float,
         expand=True
     )
     table.add_column("Sensor", justify="center", style="cyan")
-    table.add_column("Attack Status", justify="center")
-    table.add_column("Attack Mode", justify="center")
+    table.add_column("Detected Status", justify="center")
+    table.add_column("Reason", justify="center")
     
-    table.add_row("GPS", 
-                  "[bold red]COMPROMISED[/bold red]" if gps_active else "[bold green]SECURE[/bold green]",
-                  gps_mode.upper() if gps_active else "N/A")
-                  
-    table.add_row("LiDAR", 
-                  "[bold red]COMPROMISED[/bold red]" if lidar_active else "[bold green]SECURE[/bold green]",
-                  lidar_mode.upper() if lidar_active else "N/A")
-    
-    table.add_row("Camera", 
-                  "[bold red]COMPROMISED[/bold red]" if cam_active else "[bold green]SECURE[/bold green]",
-                  cam_mode.upper() if cam_active else "N/A")
-                  
+    for name, problem in (("GPS", gps_problem), ("LiDAR", lidar_problem), ("Camera", cam_problem)):
+        table.add_row(name,
+                      "[bold red]COMPROMISED[/bold red]" if problem else "[bold green]SECURE[/bold green]",
+                      problem or "N/A")
+
     table.add_section()
     table.add_row("[bold magenta]Resilience Engine[/bold magenta]", f"[bold]{anomaly_status}[/bold]", f"[bold green]{engine_msg}[/bold green]" if anomaly_status == "SAFE" else f"[bold yellow]{engine_msg}[/bold yellow]")
     
@@ -108,9 +99,7 @@ def run_simulation():
     carla_client = CarlaClient()
     world_ready = False
     vehicle_manager = None
-    gps_sensor = None
-    lidar_sensor = None
-    camera_sensor = None
+    gps_sensor = lidar_sensor = cam_sensor = imu_sensor = None
 
     gps_spoofer = GPSSpoofer()
     lidar_spoofer = LIDARSpoofer()
@@ -119,22 +108,6 @@ def run_simulation():
     
     radar_sensor = None
     obstacle_sensor = None
-
-    latest_gps = []
-    latest_lidar = []
-    latest_camera = []
-
-    def on_gps_reading(reading):
-        latest_gps.clear()
-        latest_gps.append(gps_spoofer.process(reading))
-
-    def on_lidar_reading(reading):
-        latest_lidar.clear()
-        latest_lidar.append(lidar_spoofer.process(reading))
-
-    def on_camera_reading(reading):
-        latest_camera.clear()
-        latest_camera.append(camera_spoofer.process(reading))
 
     # Path to web dashboard command queue
     cmd_file = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "web_dashboard", "commands.json"))
@@ -221,7 +194,7 @@ def run_simulation():
         world.tick()
 
         # Start Video Streaming Thread
-        t = threading.Thread(target=lambda: stream_app.run(host='0.0.0.0', port=5001, debug=False, use_reloader=False))
+        t = threading.Thread(target=lambda: stream_app.run(host='127.0.0.1', port=5001, debug=False, use_reloader=False))
         t.daemon = True
         t.start()
 
@@ -230,7 +203,7 @@ def run_simulation():
         tick_count = 0
         last_dashboard_update = 0.0
 
-        with Live(generate_dashboard(0, 0.0, False, "", False, "", False, "", "INITIALIZING", "SAFE"), refresh_per_second=10) as live_ui:
+        with Live(generate_dashboard(0, 0.0, None, None, None, "INITIALIZING", "SAFE"), refresh_per_second=10) as live_ui:
             
             while not _shutdown_requested:
                 
@@ -255,7 +228,11 @@ def run_simulation():
                     c_read = camera_spoofer.process(c_raw)
                     
                     # --- RESILIENCE ENGINE FUSION (4-Sensor Fusion) ---
-                    override_ap, emergency_control, msg = resilience_engine.process_fusion(g_read, l_read, c_read, i_raw, vehicle.actor if hasattr(vehicle, 'actor') else vehicle)
+                    velocity, forward = vehicle.get_velocity(), vehicle.get_transform().get_forward_vector()
+                    speed_mps = velocity.x * forward.x + velocity.y * forward.y + velocity.z * forward.z
+                    override_ap, msg = resilience_engine.process_fusion(
+                        g_read, l_read, c_read, i_raw, radar_sensor.latest_reading, speed_mps)
+                    detected = resilience_engine.detected
                     core_msg = msg
                     resilience_engine.active_override = override_ap
                     
@@ -353,9 +330,7 @@ def run_simulation():
                     if now - last_dashboard_update >= 0.1:
                         table = generate_dashboard(
                             tick_count, l_read.original.timestamp_s,
-                            g_read.spoofing_active, g_read.mode,
-                            l_read.spoofing_active, l_read.mode,
-                            c_read.spoofing_active, c_read.mode,
+                            detected["gps"], detected["lidar"], detected["camera"],
                             msg, resilience_engine.anomaly_status
                         )
                         live_ui.update(table)
@@ -365,21 +340,24 @@ def run_simulation():
                             "tick": tick_count,
                             "sim_time": round(l_read.original.timestamp_s, 2),
                             "gps": {
-                                "active": g_read.spoofing_active,
-                                "mode": g_read.mode.upper(),
+                                "active": bool(detected["gps"]),            # what the engine detected
+                                "attack_running": g_read.spoofing_active,  # ground truth, for the demo only
+                                "mode": detected["gps"] or "NONE",
                                 "real_lat": g_read.original.latitude_deg,
                                 "real_lon": g_read.original.longitude_deg,
                                 "spoofed_lat": g_read.spoofed_lat,
                                 "spoofed_lon": g_read.spoofed_lon
                             },
                             "lidar": {
-                                "active": l_read.spoofing_active,
-                                "mode": l_read.mode.upper(),
-                                "points": l_read.spoofed_points if hasattr(l_read, 'spoofed_points') else 0
+                                "active": bool(detected["lidar"]),            # what the engine detected
+                                "attack_running": l_read.spoofing_active,  # ground truth, for the demo only
+                                "mode": detected["lidar"] or "NONE",
+                                "points": l_read.spoofed_points
                             },
                             "camera": {
-                                "active": c_read.spoofing_active,
-                                "mode": c_read.mode.upper()
+                                "active": bool(detected["camera"]),            # what the engine detected
+                                "attack_running": c_read.spoofing_active,  # ground truth, for the demo only
+                                "mode": detected["camera"] or "NONE"
                             },
                             "imu": {
                                 "accel_x": round(i_raw.accelerometer.x if hasattr(i_raw.accelerometer, 'x') else i_raw.accelerometer[0], 2),

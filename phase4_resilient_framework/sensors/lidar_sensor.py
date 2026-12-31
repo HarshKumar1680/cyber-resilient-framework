@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 import carla
+import numpy as np
+
 import config
 
 @dataclass
@@ -22,6 +24,7 @@ class LIDARReading:
     wall_clock_utc: datetime.datetime
     raw_data:       carla.LidarMeasurement
     point_count:    int
+    points:         np.ndarray  # (N, 3): x forward, y right, z up, from the sensor
 
     def __str__(self) -> str:
         return (
@@ -97,7 +100,8 @@ class LIDARSensor:
             timestamp_s=measurement.timestamp,
             wall_clock_utc=datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None),
             raw_data=measurement,
-            point_count=len(measurement)
+            point_count=len(measurement),
+            points=np.frombuffer(measurement.raw_data, dtype=np.float32).reshape(-1, 4)[:, :3].copy(),
         )
 
         with self._lock:

@@ -59,6 +59,9 @@ LIDAR_TRANSFORM_Z      = 2.4
 ENABLE_LIDAR_SPOOFING  = False
 LIDAR_SPOOF_MODE       = "ghost" # 'ghost', 'shift', 'blind'
 LIDAR_SPOOF_INTENSITY  = 50
+LIDAR_SHIFT_X          = 5.0   # meters at intensity 50
+LIDAR_SHIFT_Y          = 5.0
+LIDAR_GHOST_DISTANCE   = 10.0  # meters ahead of the LiDAR
 
 ENABLE_CAMERA_SPOOFING = False
 CAMERA_SPOOF_MODE      = "blinding" # 'blinding', 'noise', 'freeze'
@@ -97,3 +100,19 @@ LATITUDE_OFFSET = 0.0001
 LONGITUDE_OFFSET = 0.0001
 DRIFT_PER_TICK = 0.00001
 NOISE_STDDEV = 0.00005
+
+# ---------------------------------------------------------------------------
+# RADAR
+# ---------------------------------------------------------------------------
+RADAR_TRANSFORM_X = 2.5   # front bumper
+RADAR_TRANSFORM_Z = 0.5
+
+# ---------------------------------------------------------------------------
+# DETECTION THRESHOLDS (resilience_engine.py)
+# ---------------------------------------------------------------------------
+GPS_MAX_ERROR_M            = 1.5   # GPS movement against dead reckoning over one second
+LIDAR_MIN_POINT_RATIO      = 0.7   # share of the usual point count
+LIDAR_MAX_IMPOSSIBLE_RATIO = 0.01  # share of points outside the beam angles
+GHOST_MIN_GAP_M            = 3.0   # LiDAR obstacle this much closer than the radar's
+CAMERA_MAX_WHITE_RATIO     = 0.10
+CAMERA_MAX_PIXEL_NOISE     = 8     # median difference between neighbouring pixels

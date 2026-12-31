@@ -37,3 +37,7 @@ htmlcov/
 data/
 *.csv
 *.log
+
+# Written by the simulation and the dashboard while they run
+web_dashboard/state.json
+web_dashboard/commands.json

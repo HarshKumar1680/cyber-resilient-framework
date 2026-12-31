@@ -93,10 +93,8 @@ class CameraSpoofer:
         # while the car keeps moving.
         if self._frozen_frame is None:
             self._frozen_frame = image
-            
-        # Draw a subtle "RECORDING FROZEN" indicator on the image for the demo
-        h, w = image.shape[:2]
-        cv2.putText(self._frozen_frame, "WARNING: LATENCY ATTACK", (50, 50), 
-                    cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 3)
-                    
+            # Label the frame once. Drawing it again on every call would change the image.
+            cv2.putText(self._frozen_frame, "WARNING: LATENCY ATTACK", (50, 50),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 3)
+
         return self._frozen_frame

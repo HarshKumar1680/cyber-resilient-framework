@@ -18,13 +18,13 @@ The core contribution of this project is the **Cyber-Resilience Engine**, which 
 
 ### A. The "Anchor of Trust" (IMU)
 Because GPS, LiDAR, and Cameras rely on long-range external environments, they are vulnerable to remote spoofing. The **Inertial Measurement Unit (IMU)**, however, relies purely on internal chassis physics (G-forces, rotation). It is physically impossible to remotely spoof an IMU without physically shaking the car. 
-The Resilience Engine uses the IMU as a mathematical ground truth. If the GPS suddenly reports the car is moving sideways at 50 km/h, but the IMU registers zero lateral G-force, the engine immediately flags the GPS as compromised.
+The Resilience Engine combines the IMU compass heading with the car's own speed to predict where the car should be. If the GPS reports movement that does not match this prediction, the engine flags the GPS as compromised.
 
 ### B. Low-Level Safety Subsystem (Radar & Ultrasonic)
 High-level AI perception networks are brittle. To guarantee physical safety, the framework implements a hardwired, localized safety subsystem consisting of:
 *   **Front Bumper Radar (100m range):** Tracks the exact distance and relative velocity of the leading vehicle using directional millimeter-wave frequencies.
 *   **Ultrasonic Park Assist (5m range):** Uses high-frequency acoustics for immediate proximity warnings.
-These localized sensors are highly resistant to remote spoofing. If a LiDAR attack injects a "Ghost Obstacle", but the Radar reads the road as clear, the fusion engine identifies the anomaly. Conversely, if a Camera is blinded, the AV can still physically stop itself using Radar/Ultrasonic data.
+These localized sensors are highly resistant to remote spoofing. If a LiDAR attack injects a "Ghost Obstacle", but the Radar reads the road as clear, the fusion engine identifies the anomaly. Radar and ultrasonic distances are also shown on the dashboard. They do not brake the car directly.
 
 ### C. Fail-Operational Minimum Risk Maneuver (MRM)
 When the Resilience Engine detects a multi-sensor attack, it severs trust with the compromised sensors and executes a deterministic **Minimum Risk Maneuver (MRM)** to protect the passengers and surrounding traffic:
@@ -39,4 +39,4 @@ To visualize and control the simulation, the project includes a real-time **Vehi
 *   **Blue Team Telemetry**: Displays a live dashcam feed, fused telemetry data, deviation errors, and the live anomaly status of every sensor in the suite. It also provides a dedicated panel to monitor the raw output of the Low-Level Safety Subsystem (Radar Distance and Ultrasonic Proximity).
 
 ## 5. Validation & Testing
-The framework includes dynamic NPC background traffic to simulate a realistic, chaotic urban environment. It also features a custom validation script (`spawn_obstacle.py`) that instantly teleports a physical obstacle directly in front of the moving AV. This successfully proves that even during a catastrophic cyber-attack on the AI perception stack, the localized Low-Level Safety Subsystem correctly triggers collision avoidance and halts the vehicle safely.
+The framework includes dynamic NPC background traffic to simulate a realistic, chaotic urban environment. It also features a custom validation script (`spawn_obstacle.py`) that instantly teleports a physical obstacle directly in front of the moving AV. This lets you check the radar distance and the ultrasonic warning while an attack is running.
